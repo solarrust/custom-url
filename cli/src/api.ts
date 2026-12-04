@@ -41,6 +41,8 @@ export class ApiClient {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        // The API never redirects. A redirect means a wrong --api URL: don’t follow it with the token.
+        redirect: "manual",
       });
     } catch {
       throw new CliError(`Can’t reach ${this.baseUrl}. Check your connection.`, "network_error");

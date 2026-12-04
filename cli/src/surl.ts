@@ -30,7 +30,7 @@ const program = new Command()
 program
   .command("login")
   .description("connect the CLI to your account in the browser")
-  .addOption(new Option("--api <url>", "address of the Short URL site").hideHelp())
+  .addOption(new Option("--api <url>", "site to log in to, for your own deployment (default: $SURL_API_URL or https://s.alena.rocks)"))
   .option("--no-browser", "don’t open the browser, only print the link")
   .action(login);
 
