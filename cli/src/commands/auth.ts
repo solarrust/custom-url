@@ -51,7 +51,8 @@ async function waitForApproval(client: ApiClient, device: DeviceResponse) {
         interval += 5;
         continue;
       case "access_denied":
-        throw new CliError("Access was denied in the browser.", "access_denied", ExitCode.unauthorized);
+        // Not `unauthorized`: logging in again would only ask the owner the same question.
+        throw new CliError("Access was denied in the browser.", "access_denied", ExitCode.failure);
       case "expired_token":
         throw new CliError(LOGIN_AGAIN, "expired_token", ExitCode.unauthorized);
       default:

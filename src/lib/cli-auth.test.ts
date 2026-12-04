@@ -1,4 +1,5 @@
 // @vitest-environment node
+import mongoose from "mongoose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setupMemoryDatabase } from "@/test/memory-db";
 import {
@@ -105,13 +106,37 @@ describe("tokens", () => {
   });
 });
 
+describe("storage", () => {
+  it("keeps only hashes of device codes and tokens", async () => {
+    const { deviceCode, userCode } = (await startDeviceAuthorization("laptop"))!;
+    await resolveDeviceAuthorization(userCode, { approve: true, email: "owner@example.com" });
+    const result = await pollDeviceAuthorization(deviceCode);
+    if (result.status !== "approved") throw new Error("no token");
+
+    const stored = JSON.stringify([
+      await mongoose.connection.collection("cli_device_authorizations").find().toArray(),
+      await mongoose.connection.collection("cli_tokens").find().toArray(),
+    ]);
+    expect(stored).not.toContain(deviceCode);
+    expect(stored).not.toContain(result.token);
+    expect(stored).not.toContain(result.token.replace(/^surl_/, ""));
+  });
+});
+
 describe("device endpoint limits", () => {
-  it("stops opening requests when too many are waiting", async () => {
-    for (let i = 0; i < 20; i++) await startDeviceAuthorization("laptop");
-    await expect(startDeviceAuthorization("laptop")).resolves.toBeNull();
+  it("stops opening requests from one address when three are waiting", async () => {
+    for (let i = 0; i < 3; i++) await startDeviceAuthorization("laptop", "203.0.113.7");
+    await expect(startDeviceAuthorization("laptop", "203.0.113.7")).resolves.toBeNull();
+    // Another address still gets a code: one client can’t lock the owner out.
+    await expect(startDeviceAuthorization("laptop", "198.51.100.1")).resolves.not.toBeNull();
 
     later(11 * 60);
-    await expect(startDeviceAuthorization("laptop")).resolves.not.toBeNull();
+    await expect(startDeviceAuthorization("laptop", "203.0.113.7")).resolves.not.toBeNull();
+  });
+
+  it("stops opening requests when too many are waiting overall", async () => {
+    for (let i = 0; i < 200; i++) await startDeviceAuthorization("laptop", `10.0.${i >> 8}.${i & 255}`);
+    await expect(startDeviceAuthorization("laptop", "198.51.100.1")).resolves.toBeNull();
   });
 
   it("keeps who asked and when", async () => {

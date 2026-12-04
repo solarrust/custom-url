@@ -47,6 +47,8 @@ The home page reads the session on the server. A guest gets the landing page and
 
 The short link page uses `findOneAndUpdate` with `$inc`, so parallel visits never lose a count. It answers with a temporary redirect (307): browsers don’t cache it, and every visit is counted.
 
+A link can’t point at the shortener itself: it would redirect to itself forever. Endings can’t take the app’s own paths (`api`, `auth`, `cli`) or start with `_`, which Next.js keeps for itself.
+
 ## CLI
 
 `surl` manages links from the terminal.
@@ -54,10 +56,12 @@ The short link page uses `findOneAndUpdate` with `$inc`, so parallel visits neve
 ```bash
 npm run build -w cli
 npm link -w cli
-surl login
+surl login --api https://your.domain
 ```
 
-`surl login` prints a code and opens `/cli` on the site. You log in with Auth0 there, check the code and press «Allow access». The terminal gets a token and saves it in `~/.config/surl/config.json`.
+Without `--api`, the CLI talks to the author’s site, `https://s.alena.rocks`. The `SURL_API_URL` variable works too.
+
+`surl login` prints a code and opens `/cli` on the site. You log in with Auth0 there, check the code and press «Allow access». The terminal gets a token and saves it in `~/.config/surl/config.json`. `XDG_CONFIG_HOME` moves the folder, and `SURL_CONFIG` sets the whole path.
 
 ```bash
 surl add https://example.com/very/long/path talk   # copies the short link
@@ -66,7 +70,11 @@ surl show talk
 surl rm talk
 ```
 
-Run `surl --help` for all commands. During development, use `npm run surl -- <command>` instead of the built tool.
+Run `surl --help` for all commands. During development, run the CLI from sources against the local server:
+
+```bash
+SURL_API_URL=http://localhost:3000 npm run surl -- login
+```
 
 ### How the login works
 
@@ -76,7 +84,7 @@ The login follows the [OAuth device flow](https://datatracker.ietf.org/doc/html/
 2. The owner opens the page, logs in and allows access. The page checks the session on the server, as the dashboard does.
 3. The CLI asks `POST /api/cli/token` every 5 seconds. After the approval it gets a token once.
 
-The page shows who asked for access, when and from which IP. The database stores only SHA-256 hashes of codes and tokens. Codes expire in 10 minutes, and at most 20 requests can wait at once. A new login and `surl logout` revoke the old token on the server.
+The page shows who asked for access, when and from which IP. The database stores only SHA-256 hashes of the long device codes and of tokens. The short code for people is stored as is: it works only together with the owner’s session. Codes expire in 10 minutes. One IP can have 3 requests waiting at once, and all clients together 200: a stranger can’t block the owner’s login. A new login and `surl logout` revoke the old token on the server.
 
 ### For AI agents
 
@@ -84,7 +92,7 @@ Every command takes `--json` and returns a stable exit code: 0 ok, 1 error, 2 us
 
 ## Setup
 
-You need Node.js 20.9 or newer, a MongoDB database (for example, a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster) and an [Auth0](https://auth0.com) account.
+You need Node.js 22.22 or 24.15 and newer, a MongoDB database (for example, a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster) and an [Auth0](https://auth0.com) account.
 
 1. Install the dependencies:
 
@@ -138,7 +146,10 @@ The first test run downloads a MongoDB binary for `mongodb-memory-server`. It ta
 
 ## Deploy
 
-The app runs on [Vercel](https://vercel.com) as is. Add the variables from `.env.example` in the project settings. `APP_BASE_URL` is optional there: without it, the app takes the address from the request, so preview deployments work too.
+The app runs on [Vercel](https://vercel.com) as is. Add the variables from `.env.example` in the project settings.
+
+- `APP_BASE_URL` is optional there: without it, the app takes the address from the request. A preview deployment then works only after you add its address to the Allowed Callback and Logout URLs in Auth0.
+- Vercel functions have no fixed IP. In MongoDB Atlas, open Network Access and allow `0.0.0.0/0`.
 
 ## License
 

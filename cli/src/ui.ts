@@ -40,17 +40,29 @@ function truncate(text: string, width: number): string {
   return text.length > width ? `${text.slice(0, width - 1)}…` : text;
 }
 
-type Column = { title: string; align?: "left" | "right"; flexible?: boolean; color?: (text: string) => string };
+type Column = {
+  title: string;
+  align?: "left" | "right";
+  flexible?: boolean;
+  /** The widest the column gets in a terminal. */
+  max?: number;
+  color?: (text: string) => string;
+};
 
-/** A borderless table that fits the terminal: the flexible column is truncated. */
+/**
+ * A borderless table. In a terminal it fits the width: long cells are truncated.
+ * Piped into a file or another program, it keeps every cell whole.
+ */
 export function printTable(columns: Column[], rows: string[][]): void {
   const gap = 3;
-  const widths = columns.map((column, index) =>
-    Math.max(column.title.length, ...rows.map((row) => row[index].length)),
-  );
+  const fit = Boolean(process.stdout.isTTY);
+  const widths = columns.map((column, index) => {
+    const width = Math.max(column.title.length, ...rows.map((row) => row[index].length));
+    return fit && column.max ? Math.min(width, column.max) : width;
+  });
 
   const flexible = columns.findIndex((column) => column.flexible);
-  if (flexible !== -1) {
+  if (fit && flexible !== -1) {
     const terminal = process.stdout.columns || 100;
     const fixed = widths.reduce((sum, width, index) => (index === flexible ? sum : sum + width), 0);
     widths[flexible] = Math.max(10, Math.min(widths[flexible], terminal - fixed - gap * (columns.length - 1)));
@@ -60,7 +72,7 @@ export function printTable(columns: Column[], rows: string[][]): void {
     cells
       .map((cell, index) => {
         const column = columns[index];
-        const text = truncate(cell, widths[index]);
+        const text = fit ? truncate(cell, widths[index]) : cell;
         const padded = column.align === "right" ? text.padStart(widths[index]) : text.padEnd(widths[index]);
         if (header) return c.dim(padded);
         return column.color ? column.color(padded) : padded;

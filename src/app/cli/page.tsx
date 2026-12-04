@@ -3,7 +3,7 @@ import { Check, LogIn, X } from "lucide-react";
 import { AccessDenied } from "@/components/AccessDenied";
 import { CenteredCard } from "@/components/CenteredCard";
 import { getViewer } from "@/lib/auth";
-import { findPendingAuthorization, formatUserCode, normalizeUserCode } from "@/lib/cli-auth";
+import { findPendingAuthorization, formatUserCode, normalizeUserCode, USER_CODE_LENGTH } from "@/lib/cli-auth";
 import { decideCliLogin } from "./actions";
 
 export const metadata: Metadata = { title: "Connect the CLI · Short URL" };
@@ -31,7 +31,7 @@ function timeAgo(date: Date): string {
 /** `QNMPPLRH` → `Q N M P, P L R H`: screen readers spell the code instead of reading words. */
 const spellOut = (code: string) => `${code.slice(0, 4).split("").join(" ")}, ${code.slice(4).split("").join(" ")}`;
 
-function CodeForm({ invalid = false }: { invalid?: boolean }) {
+function CodeForm({ defaultValue, errorId }: { defaultValue?: string; errorId?: string }) {
   return (
     <form action="/cli" className="grid gap-3 w-full max-w-xs">
       <label htmlFor="code" className="sr-only">
@@ -46,8 +46,10 @@ function CodeForm({ invalid = false }: { invalid?: boolean }) {
         autoCapitalize="characters"
         spellCheck={false}
         placeholder="BCDF-GHJK"
-        aria-invalid={invalid || undefined}
-        className={`input w-full text-center font-mono text-lg tracking-widest uppercase ${invalid ? "input-error" : ""}`}
+        defaultValue={defaultValue}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        className={`input w-full text-center font-mono text-lg tracking-widest uppercase ${errorId ? "input-error" : ""}`}
       />
       <button type="submit" className="btn btn-primary">
         Continue
@@ -58,7 +60,8 @@ function CodeForm({ invalid = false }: { invalid?: boolean }) {
 
 export default async function CliLoginPage({ searchParams }: PageProps<"/cli">) {
   const { code, result } = await searchParams;
-  const userCode = typeof code === "string" ? normalizeUserCode(code) : "";
+  const typedCode = typeof code === "string" ? code.trim() : "";
+  const userCode = normalizeUserCode(typedCode);
 
   if (typeof result === "string" && result in RESULTS) {
     const { title, description } = RESULTS[result as keyof typeof RESULTS];
@@ -86,10 +89,22 @@ export default async function CliLoginPage({ searchParams }: PageProps<"/cli">) 
     return <AccessDenied email={viewer.email} />;
   }
 
-  if (!userCode) {
+  if (!typedCode) {
     return (
       <CenteredCard title="Connect the CLI" description="Enter the code that surl shows in your terminal.">
         <CodeForm />
+      </CenteredCard>
+    );
+  }
+
+  if (userCode.length !== USER_CODE_LENGTH) {
+    return (
+      <CenteredCard
+        title="Check the code"
+        description="Codes have 8 letters, like BCDF-GHJK."
+        descriptionId="code-error"
+      >
+        <CodeForm defaultValue={typedCode} errorId="code-error" />
       </CenteredCard>
     );
   }
@@ -98,8 +113,12 @@ export default async function CliLoginPage({ searchParams }: PageProps<"/cli">) 
 
   if (!request) {
     return (
-      <CenteredCard title="Code not found" description="It has expired or was already used. Check the terminal and try again.">
-        <CodeForm invalid />
+      <CenteredCard
+        title="Code not found"
+        description="It has expired or was already used. Check the terminal and try again."
+        descriptionId="code-error"
+      >
+        <CodeForm defaultValue={formatUserCode(userCode)} errorId="code-error" />
       </CenteredCard>
     );
   }
@@ -115,14 +134,14 @@ export default async function CliLoginPage({ searchParams }: PageProps<"/cli">) 
             <span className="sr-only">{spellOut(request.userCode)}</span>
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-left text-sm mx-auto">
-            <dt className="text-base-content/60">Requested by</dt>
+            <dt className="text-base-content/70">Requested by</dt>
             <dd className="font-mono break-all">{request.clientName}</dd>
-            <dt className="text-base-content/60">When</dt>
-            <dd>
+            <dt className="text-base-content/70">When</dt>
+            <dd className="break-all">
               {timeAgo(request.createdAt)}
               {request.requestedFrom ? ` from ${request.requestedFrom}` : null}
             </dd>
-            <dt className="text-base-content/60">Account</dt>
+            <dt className="text-base-content/70">Account</dt>
             <dd className="break-all">{viewer.email}</dd>
           </dl>
           <p className="text-sm text-balance">Didn’t start this login yourself? Press Deny.</p>

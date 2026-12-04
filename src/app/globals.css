@@ -16,6 +16,8 @@
   --color-primary-content: oklch(99% 0.01 60);
   --color-error: oklch(55% 0.2 28);
   --color-error-content: oklch(99% 0.01 28);
+  --color-success: oklch(50% 0.12 160);
+  --color-success-content: oklch(99% 0.01 160);
   --radius-field: 0.625rem;
   --radius-box: 1rem;
 }
@@ -48,6 +50,12 @@
 
 .input:not(.input-error):focus-within {
   --input-color: var(--color-primary);
+}
+
+/* daisyUI placeholders are too faint for 4.5:1. */
+.input::placeholder,
+.input input::placeholder {
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
 
 ::selection {

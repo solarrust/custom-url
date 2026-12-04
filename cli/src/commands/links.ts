@@ -16,24 +16,33 @@ import {
 
 /**
  * Takes a slug the way people copy it: `talk`, `/talk` or `https://s.alena.rocks/talk`.
+ * A full URL counts only on the site the CLI talks to: a destination URL is not a short link.
  */
-export function toSlug(input: string): string {
+export function toSlug(input: string, apiUrl: string): string {
   let path = input.trim();
   if (/^https?:\/\//i.test(path)) {
+    let url: URL;
     try {
-      path = new URL(path).pathname;
+      url = new URL(path);
     } catch {
-      // Not a real URL: let the server answer “not found”.
+      throw new CliError(`${input} is not a valid URL.`, "invalid_slug", ExitCode.usage);
     }
+    if (url.origin !== new URL(apiUrl).origin) {
+      throw new CliError(`${input} is not a short link on ${new URL(apiUrl).host}. Pass the slug.`, "invalid_slug", ExitCode.usage);
+    }
+    path = url.pathname;
   }
-  return path.replace(/^\/+|\/+$/g, "");
+
+  const slug = path.replace(/^\/+|\/+$/g, "");
+  if (!slug) throw new CliError("The slug is empty.", "invalid_slug", ExitCode.usage);
+  return slug;
 }
 
 export async function add(url: string, slug: string | undefined, options: { copy: boolean }) {
   const client = await ApiClient.authenticated();
   const { created, link } = await client.request<{ created: boolean; link: ApiLink }>("POST", "/api/links", {
     url,
-    slug: slug === undefined ? undefined : toSlug(slug),
+    slug: slug === undefined ? undefined : toSlug(slug, client.baseUrl),
   });
 
   if (output.json) {
@@ -76,7 +85,7 @@ export async function list(query: string | undefined, options: { sort: string; l
 
   printTable(
     [
-      { title: "SLUG", color: c.accent },
+      { title: "SLUG", color: c.accent, max: 24 },
       { title: "VISITS", align: "right" },
       { title: "CREATED", color: c.dim },
       { title: "DESTINATION", flexible: true },
@@ -86,8 +95,8 @@ export async function list(query: string | undefined, options: { sort: string; l
 }
 
 export async function show(input: string) {
-  const slug = toSlug(input);
   const client = await ApiClient.authenticated();
+  const slug = toSlug(input, client.baseUrl);
   const { link } = await client.request<{ link: ApiLink }>("GET", `/api/links/${encodeURIComponent(slug)}`);
 
   if (output.json) {
@@ -105,7 +114,8 @@ export async function show(input: string) {
 }
 
 export async function remove(input: string, options: { yes: boolean }) {
-  const slug = toSlug(input);
+  const client = await ApiClient.authenticated();
+  const slug = toSlug(input, client.baseUrl);
   if (!options.yes) {
     if (!isInteractive()) {
       throw new CliError("Add --yes to delete without a question.", "confirmation_required", ExitCode.usage);
@@ -118,7 +128,6 @@ export async function remove(input: string, options: { yes: boolean }) {
     }
   }
 
-  const client = await ApiClient.authenticated();
   await client.request("DELETE", `/api/links/${encodeURIComponent(slug)}`);
 
   if (output.json) printJson({ deleted: slug });

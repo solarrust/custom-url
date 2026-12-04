@@ -19,12 +19,16 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
 
   const urlInput = useRef<HTMLInputElement>(null);
   const slugInput = useRef<HTMLInputElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
 
-  // Move focus to the field that needs fixing.
+  // The submit button is disabled while pending and drops focus. Put it where the next step is:
+  // the field that needs fixing, the empty form after success, or the button after a general error.
   useEffect(() => {
-    if (state.status !== "error") return;
-    if (state.field === "url") urlInput.current?.focus();
-    if (state.field === "slug") slugInput.current?.focus();
+    if (state.status === "idle") return;
+    if (state.status === "success") urlInput.current?.focus();
+    else if (state.field === "url") urlInput.current?.focus();
+    else if (state.field === "slug") slugInput.current?.focus();
+    else submitButton.current?.focus();
   }, [state]);
 
   return (
@@ -57,7 +61,7 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
 
         <div className="grid gap-1">
           <label htmlFor="slug" className="text-sm font-medium">
-            Custom ending <span className="font-normal text-base-content/60">(optional)</span>
+            Custom ending <span className="font-normal text-base-content/70">(optional)</span>
           </label>
           <label className={`input w-full max-w-full min-w-0 gap-0 ${slugError ? "input-error" : ""}`}>
             <span className="text-base-content/40 font-mono select-none" aria-hidden>
@@ -85,7 +89,7 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
           ) : null}
         </div>
 
-        <button type="submit" className="btn btn-primary md:mt-6" disabled={isPending}>
+        <button ref={submitButton} type="submit" className="btn btn-primary md:mt-6" disabled={isPending}>
           {isPending ? <span className="loading loading-spinner loading-sm" aria-hidden /> : <Link2 size={18} aria-hidden />}
           {isPending ? "Shortening…" : "Shorten"}
         </button>
