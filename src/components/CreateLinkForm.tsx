@@ -59,8 +59,9 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
           <label htmlFor="slug" className="text-sm font-medium">
             Custom ending <span className="font-normal text-base-content/60">(optional)</span>
           </label>
-          <label className={`input w-full gap-0 ${slugError ? "input-error" : ""}`}>
-            <span className="text-base-content/60 font-mono text-sm select-none" aria-hidden>
+          <label className={`input w-full max-w-full min-w-0 gap-0 ${slugError ? "input-error" : ""}`}>
+            {/* A long host (preview deployments) is cut so the field keeps room for typing. */}
+            <span className="text-base-content/60 font-mono text-sm select-none truncate max-w-36" title={`${host}/`} aria-hidden>
               {host}/
             </span>
             <input
@@ -75,7 +76,7 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
               defaultValue={values.slug}
               aria-invalid={slugError ? true : undefined}
               aria-describedby={slugError ? "slug-error" : undefined}
-              className="font-mono"
+              className="font-mono min-w-0 flex-1"
             />
           </label>
           {slugError ? (
@@ -98,7 +99,7 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
             <CircleCheck size={18} aria-hidden />
             <span className="inline-flex flex-wrap items-center gap-x-1">
               {state.message}:{" "}
-              <a href={`/${state.slug}`} target="_blank" rel="noreferrer" className="link font-mono font-medium">
+              <a href={`/${state.slug}`} target="_blank" rel="noreferrer" className="link font-mono font-medium break-all">
                 {host}/{state.slug}
               </a>
               <CopyButton value={`${baseUrl}/${state.slug}`} />

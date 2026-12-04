@@ -59,7 +59,6 @@ export function LinksTable({ links, baseUrl, query, sort }: Props) {
     return <EmptyState query={query} />;
   }
 
-  const host = new URL(baseUrl).host;
   const ariaSort = sort === "visits-desc" ? "descending" : sort === "visits-asc" ? "ascending" : undefined;
 
   return (
@@ -92,7 +91,7 @@ export function LinksTable({ links, baseUrl, query, sort }: Props) {
                     rel="noreferrer"
                     className="link link-hover link-primary font-mono font-medium whitespace-nowrap"
                   >
-                    <span className="text-base-content/50 max-lg:hidden">{host}/</span>
+                    <span className="text-base-content/40">/</span>
                     {link.slug}
                   </a>
                   <CopyButton value={`${baseUrl}/${link.slug}`} />

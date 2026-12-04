@@ -19,7 +19,7 @@ describe("LinksTable", () => {
     expect(rows).toHaveLength(2);
 
     const first = within(rows[0]);
-    expect(first.getByRole("link", { name: "s.example/talk" })).toHaveAttribute("href", "/talk");
+    expect(first.getByRole("link", { name: "/talk" })).toHaveAttribute("href", "/talk");
     expect(first.getByRole("link", { name: "example.com/slides" })).toHaveAttribute("href", "https://example.com/slides");
     expect(first.getByRole("button", { name: "Copy https://s.example/talk" })).toBeInTheDocument();
     expect(first.getByText("2 Nov 2026")).toBeInTheDocument();
