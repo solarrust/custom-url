@@ -21,7 +21,23 @@ const NEXT_SORT: Record<LinkSort, LinkSort> = {
   "visits-asc": "newest",
 };
 
-export function SortByVisits({ query, sort, className }: { query: string; sort: LinkSort; className?: string }) {
+const SORT_NAMES: Record<LinkSort, string> = {
+  newest: "newest first",
+  "visits-desc": "most visited first",
+  "visits-asc": "least visited first",
+};
+
+export function SortByVisits({
+  query,
+  sort,
+  className,
+  describe = false,
+}: {
+  query: string;
+  sort: LinkSort;
+  className?: string;
+  describe?: boolean;
+}) {
   const next = NEXT_SORT[sort];
   const params = new URLSearchParams();
   if (query) params.set("q", query);
@@ -34,6 +50,12 @@ export function SortByVisits({ query, sort, className }: { query: string; sort: 
     <Link href={href} replace scroll={false} className={className ?? "inline-flex items-center gap-1 hover:text-base-content"}>
       Visits
       <Icon size={14} aria-hidden className={sort === "newest" ? "opacity-50" : undefined} />
+      {/* The table header has aria-sort. The button outside the table says the order itself. */}
+      {describe ? (
+        <span className="sr-only">
+          {sort === "newest" ? ", not sorted" : `, sorted ${SORT_NAMES[sort]}`}. Activate to sort {SORT_NAMES[next]}.
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -44,7 +66,7 @@ function EmptyState({ query }: { query: string }) {
       <div className="card-body items-center text-center text-base-content/70 py-12">
         {query ? (
           <p>
-            Nothing matches <q className="font-medium text-base-content">{query}</q>.
+            Nothing matches <q className="font-medium text-base-content break-all">{query}</q>.
           </p>
         ) : (
           <p>No links yet. Shorten your first one above.</p>
@@ -83,13 +105,14 @@ export function LinksTable({ links, baseUrl, query, sort }: Props) {
               key={link.id}
               className="hover:bg-base-200/60 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:py-2 max-md:border-b max-md:border-base-content/5 max-md:last:border-b-0 max-md:[&>td]:border-0 max-md:[&>td]:py-1"
             >
-              <td>
-                <div className="flex items-center gap-1">
+              <td className="md:max-w-64">
+                <div className="flex min-w-0 items-center gap-1">
                   <a
                     href={`/${link.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-hover link-primary font-mono font-medium whitespace-nowrap"
+                    title={`/${link.slug}`}
+                    className="link link-hover link-primary font-mono font-medium truncate min-w-0"
                   >
                     <span className="text-base-content/40">/</span>
                     {link.slug}
@@ -112,7 +135,7 @@ export function LinksTable({ links, baseUrl, query, sort }: Props) {
                 {link.visits}
                 <span className="md:hidden"> {link.visits === 1 ? "visit" : "visits"}</span>
               </td>
-              <td className="text-base-content/60 text-sm whitespace-nowrap max-md:hidden">
+              <td className="text-base-content/70 text-sm whitespace-nowrap max-md:hidden">
                 <time dateTime={link.createdAt}>{dateFormat.format(new Date(link.createdAt))}</time>
               </td>
               <td className="text-end md:w-24 max-md:row-start-2 max-md:col-start-2">

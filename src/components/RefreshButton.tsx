@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 
@@ -8,9 +8,20 @@ import { RefreshCw } from "lucide-react";
 export function RefreshButton() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const wasPending = useRef(false);
+
+  // The button is disabled during the refresh and drops focus to <body>: give it back.
+  useEffect(() => {
+    if (wasPending.current && !isPending && document.activeElement === document.body) {
+      button.current?.focus();
+    }
+    wasPending.current = isPending;
+  }, [isPending]);
 
   return (
     <button
+      ref={button}
       type="button"
       onClick={() => startTransition(() => router.refresh())}
       disabled={isPending}

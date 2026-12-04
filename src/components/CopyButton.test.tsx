@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CopyButton } from "./CopyButton";
@@ -15,7 +15,7 @@ describe("CopyButton", () => {
     expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
 
-  it("stays as is when the clipboard is unavailable", async () => {
+  it("says so when the clipboard is unavailable", async () => {
     const user = userEvent.setup();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
@@ -23,6 +23,23 @@ describe("CopyButton", () => {
     render(<CopyButton value="x" />);
     await user.click(screen.getByRole("button", { name: "Copy x" }));
 
-    expect(screen.getByRole("button", { name: "Copy x" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Couldn’t copy. Select the link and copy it by hand." }),
+    ).toBeInTheDocument();
+  });
+
+  it("announces the result in the shared live region", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+
+    render(
+      <>
+        <p id="announcer" role="status" />
+        <CopyButton value="x" />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy x" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copied"));
   });
 });

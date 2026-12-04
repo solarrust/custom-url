@@ -1,20 +1,30 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteLinkAction } from "@/app/actions";
+import { announce } from "@/lib/announce";
 
 /** Deletes in two clicks: the first one asks for confirmation. */
 export function DeleteButton({ id, label }: { id: string; label: string }) {
   const [armed, setArmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 4000);
+    const timer = setTimeout(() => {
+      // Don’t pull the confirmation away from a keyboard or screen reader user: blur disarms it.
+      if (document.activeElement !== button.current) setArmed(false);
+    }, 4000);
     return () => clearTimeout(timer);
   }, [armed]);
+
+  // The button is disabled while deleting and loses focus. Give it back with the error.
+  useEffect(() => {
+    if (error) button.current?.focus();
+  }, [error]);
 
   function handleClick() {
     if (!armed) {
@@ -30,6 +40,7 @@ export function DeleteButton({ id, label }: { id: string; label: string }) {
       if (result.ok) {
         // The row disappears with this button: keep keyboard focus inside the list.
         document.getElementById("links-heading")?.focus();
+        announce(`Deleted ${label}`);
       } else {
         setError(result.message);
       }
@@ -42,6 +53,7 @@ export function DeleteButton({ id, label }: { id: string; label: string }) {
       data-tip={error ?? undefined}
     >
       <button
+        ref={button}
         type="button"
         onClick={handleClick}
         onBlur={() => setArmed(false)}
@@ -52,7 +64,7 @@ export function DeleteButton({ id, label }: { id: string; label: string }) {
             ? "btn btn-soft btn-error btn-sm"
             : `btn btn-ghost btn-sm btn-square ${error ? "text-error" : "text-base-content/50 hover:text-error"}`
         }
-        aria-label={armed ? `Confirm deleting ${label}` : `Delete ${label}`}
+        aria-label={armed ? `Delete? Confirm deleting ${label}` : `Delete ${label}`}
         title={armed || error ? undefined : "Delete"}
       >
         {isPending ? (
