@@ -12,11 +12,6 @@ beforeEach(() => {
 });
 
 describe("CreateLinkForm", () => {
-  it("shows the host before the custom ending", () => {
-    render(<CreateLinkForm baseUrl="https://s.example" />);
-    expect(screen.getByText("s.example/")).toBeInTheDocument();
-  });
-
   it("sends the form and shows the new link", async () => {
     const user = userEvent.setup();
     createLinkAction.mockResolvedValue({ status: "success", slug: "talk", message: "Short link is ready" });

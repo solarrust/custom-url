@@ -60,9 +60,8 @@ export function CreateLinkForm({ baseUrl }: { baseUrl: string }) {
             Custom ending <span className="font-normal text-base-content/60">(optional)</span>
           </label>
           <label className={`input w-full max-w-full min-w-0 gap-0 ${slugError ? "input-error" : ""}`}>
-            {/* A long host (preview deployments) is cut so the field keeps room for typing. */}
-            <span className="text-base-content/60 font-mono text-sm select-none truncate max-w-36" title={`${host}/`} aria-hidden>
-              {host}/
+            <span className="text-base-content/40 font-mono select-none" aria-hidden>
+              /
             </span>
             <input
               ref={slugInput}
