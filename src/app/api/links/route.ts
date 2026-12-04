@@ -1,4 +1,5 @@
 import { apiError, authenticate, toApiLink, unauthorized } from "@/lib/api";
+import { getBaseUrl } from "@/lib/base-url";
 import { createLink, getLink, listLinks } from "@/lib/links";
 import { parseSlug, parseSort, parseTargetUrl } from "@/lib/validation";
 
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     return apiError(400, "invalid_request", "Send JSON: { \"url\": string, \"slug\"?: string }.");
   }
 
-  const url = parseTargetUrl(body.url);
+  const url = parseTargetUrl(body.url, new URL(await getBaseUrl()).host);
   if (!url.ok) return apiError(400, "invalid_url", url.error);
 
   const slug = parseSlug(body.slug ?? "");

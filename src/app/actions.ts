@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { hasOwnerSession } from "@/lib/auth";
+import { getBaseUrl } from "@/lib/base-url";
 import { createLink, deleteLink } from "@/lib/links";
 import { parseSlug, parseTargetUrl } from "@/lib/validation";
 
@@ -31,7 +32,7 @@ export async function createLinkAction(
     return { status: "error", message: SESSION_EXPIRED, values };
   }
 
-  const url = parseTargetUrl(values.url);
+  const url = parseTargetUrl(values.url, new URL(await getBaseUrl()).host);
   if (!url.ok) {
     return { status: "error", field: "url", message: url.error, values };
   }
@@ -49,6 +50,16 @@ export async function createLinkAction(
         status: "error",
         field: "slug",
         message: `“${result.slug}” is already taken.`,
+        values,
+      };
+    }
+
+    // Same rule as the API: the URL has a link under another ending, so the typed one would not exist.
+    if (result.status === "exists" && slug.value && result.slug !== slug.value) {
+      return {
+        status: "error",
+        field: "slug",
+        message: `This URL already has the short link /${result.slug}.`,
         values,
       };
     }

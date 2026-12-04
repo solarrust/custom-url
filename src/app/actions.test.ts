@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ hasOwnerSession: mocks.hasOwnerSession }));
 vi.mock("@/lib/links", () => ({ createLink: mocks.createLink, deleteLink: mocks.deleteLink }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
+vi.mock("@/lib/base-url", () => ({ getBaseUrl: async () => "https://s.example.com" }));
 
 const { createLinkAction, deleteLinkAction } = await import("./actions");
 
@@ -64,6 +65,35 @@ describe("createLinkAction", () => {
     const state = await createLinkAction(idle, form({ url: "example.com", slug: "talk" }));
 
     expect(state).toMatchObject({ status: "error", field: "slug", message: "“talk” is already taken." });
+  });
+
+  it("keeps the typed ending when the URL already has another one", async () => {
+    mocks.createLink.mockResolvedValue({ status: "exists", slug: "cq" });
+
+    const state = await createLinkAction(idle, form({ url: "example.com", slug: "talk" }));
+
+    expect(state).toEqual({
+      status: "error",
+      field: "slug",
+      message: "This URL already has the short link /cq.",
+      values: { url: "example.com", slug: "talk" },
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows the existing link when no ending was typed", async () => {
+    mocks.createLink.mockResolvedValue({ status: "exists", slug: "cq" });
+
+    const state = await createLinkAction(idle, form({ url: "example.com", slug: "" }));
+
+    expect(state).toEqual({ status: "success", slug: "cq", message: "This URL already has a short link" });
+  });
+
+  it("refuses a link to the shortener itself", async () => {
+    const state = await createLinkAction(idle, form({ url: "s.example.com/talk", slug: "" }));
+
+    expect(state).toMatchObject({ status: "error", field: "url", message: "This is already a short link." });
+    expect(mocks.createLink).not.toHaveBeenCalled();
   });
 
   it("hides unexpected errors", async () => {
