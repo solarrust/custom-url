@@ -1,18 +1,15 @@
-// <reference types="vitest" />
-// <reference types="vite/client" />
-import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { resolve } from "path";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
   test: {
     globals: true,
     environment: "jsdom",
-    setupFiles: ["./setupTests.ts"],
-    css: true,
-  },
-  resolve: {
-    alias: [{ find: "@", replacement: resolve(__dirname, "./src") }],
+    setupFiles: ["./vitest.setup.ts"],
   },
 });
