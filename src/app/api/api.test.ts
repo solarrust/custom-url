@@ -68,6 +68,30 @@ describe("authentication", () => {
     expect((await me(request("/api/me", { token }))).status).toBe(401);
   });
 
+  describe.each([
+    ["without a token", async () => undefined],
+    ["with a token of a former owner", () => issueToken("former@example.com")],
+  ])("every protected handler, %s", (_name, getToken) => {
+    it.each([
+      ["GET /api/links", (token?: string) => listLinks(request("/api/links", { token }))],
+      ["POST /api/links", (token?: string) =>
+        createLink(request("/api/links", { method: "POST", token, body: { url: "example.org", slug: "new" } }))],
+      ["GET /api/links/[slug]", (token?: string) => getLink(request("/api/links/talk", { token }), params("talk"))],
+      ["DELETE /api/links/[slug]", (token?: string) =>
+        deleteLink(request("/api/links/talk", { method: "DELETE", token }), params("talk"))],
+      ["GET /api/me", (token?: string) => me(request("/api/me", { token }))],
+    ])("%s answers 401 and changes nothing", async (_route, call) => {
+      const owner = await issueToken();
+      await createLink(request("/api/links", { method: "POST", token: owner, body: { url: "example.com", slug: "talk" } }));
+
+      const response = await call(await getToken());
+
+      expect(response.status).toBe(401);
+      const links = await (await listLinks(request("/api/links", { token: owner }))).json();
+      expect(links.links.map((link: { slug: string }) => link.slug)).toEqual(["talk"]);
+    });
+  });
+
   it("tells who is logged in", async () => {
     const token = await issueToken();
     await expect((await me(request("/api/me", { token }))).json()).resolves.toEqual({ email: "owner@example.com" });
@@ -164,6 +188,18 @@ describe("links API", () => {
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "url_exists", message: "This URL already has the short link /talk." },
+    });
+  });
+
+  it("refuses a link to the shortener itself", async () => {
+    const token = await issueToken();
+    const response = await createLink(
+      request("/api/links", { method: "POST", token, body: { url: "https://s.example/talk", slug: "talk" } }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: { code: "invalid_url", message: "This is already a short link." },
     });
   });
 

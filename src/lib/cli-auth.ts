@@ -14,11 +14,14 @@ import { connectToDatabase } from "./db";
 
 export const POLL_INTERVAL_SECONDS = 5;
 const EXPIRES_IN_SECONDS = 10 * 60;
-// The device endpoint is public. A cap on open requests keeps it from filling the database.
-const MAX_PENDING_REQUESTS = 20;
+// The device endpoint is public. Caps on open requests keep it from filling the database.
+// The per-address cap stops one client from using up the global one and locking the owner out.
+const MAX_PENDING_REQUESTS = 200;
+const MAX_PENDING_PER_ADDRESS = 3;
 
 // Consonants only: no look-alike characters and no accidental words.
-const generateUserCode = customAlphabet("BCDFGHJKLMNPQRSTVWXZ", 8);
+export const USER_CODE_LENGTH = 8;
+const generateUserCode = customAlphabet("BCDFGHJKLMNPQRSTVWXZ", USER_CODE_LENGTH);
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
 const deviceAuthorizationSchema = new Schema(
@@ -73,7 +76,15 @@ const isDuplicateKey = (error: unknown) => (error as { code?: number } | null)?.
 export async function startDeviceAuthorization(clientName: string, requestedFrom: string | null = null) {
   await connectToDatabase();
 
-  const pending = await DeviceAuthorization.countDocuments({ status: "pending", expiresAt: { $gt: new Date() } });
+  const address = requestedFrom?.slice(0, 64);
+  const open = { status: "pending" as const, expiresAt: { $gt: new Date() } };
+  const fromAddress = await DeviceAuthorization.countDocuments({
+    ...open,
+    requestedFrom: address ?? { $exists: false },
+  });
+  if (fromAddress >= MAX_PENDING_PER_ADDRESS) return null;
+
+  const pending = await DeviceAuthorization.countDocuments(open);
   if (pending >= MAX_PENDING_REQUESTS) return null;
 
   const deviceCode = randomBytes(32).toString("base64url");
@@ -85,7 +96,7 @@ export async function startDeviceAuthorization(clientName: string, requestedFrom
         deviceCodeHash: hash(deviceCode),
         userCode,
         clientName: clientName.slice(0, 100) || "unknown device",
-        requestedFrom: requestedFrom?.slice(0, 64),
+        requestedFrom: address,
         expiresAt: new Date(Date.now() + EXPIRES_IN_SECONDS * 1000),
       });
       return { deviceCode, userCode, expiresIn: EXPIRES_IN_SECONDS, interval: POLL_INTERVAL_SECONDS };
