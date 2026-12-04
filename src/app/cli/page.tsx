@@ -125,9 +125,7 @@ export default async function CliLoginPage({ searchParams }: PageProps<"/cli">) 
             <dt className="text-base-content/60">Account</dt>
             <dd className="break-all">{viewer.email}</dd>
           </dl>
-          <p className="text-sm">
-            Didn’t run <code className="font-mono">surl login</code> yourself? Press Deny.
-          </p>
+          <p className="text-sm text-balance">Didn’t start this login yourself? Press Deny.</p>
         </div>
       }
     >
