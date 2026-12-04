@@ -49,7 +49,8 @@ function duplicateKey(error: unknown): string | null {
 export async function listLinks({
   query = "",
   sort = "newest",
-}: { query?: string; sort?: LinkSort } = {}): Promise<LinkView[]> {
+  limit = 0,
+}: { query?: string; sort?: LinkSort; limit?: number } = {}): Promise<LinkView[]> {
   await connectToDatabase();
 
   const search = query.trim();
@@ -69,7 +70,7 @@ export async function listLinks({
         ? { visits: 1, _id: -1 }
         : { _id: -1 };
 
-  const links = await Link.find(filter).sort(order).lean<LeanLink[]>();
+  const links = await Link.find(filter).sort(order).limit(limit).lean<LeanLink[]>();
   return links.map(toView);
 }
 
@@ -111,6 +112,12 @@ export async function createLink(originalUrl: string, slug: string | null): Prom
   throw new Error("Could not generate a free slug");
 }
 
+export async function getLink(slug: string): Promise<LinkView | null> {
+  await connectToDatabase();
+  const link = await Link.findOne({ shortUrl: toPath(slug) }).lean<LeanLink>();
+  return link ? toView(link) : null;
+}
+
 /** Counts a visit and returns where to send the visitor, or `null` for an unknown slug. */
 export async function trackVisit(slug: string): Promise<string | null> {
   // No format check here: older links may use characters the form no longer accepts.
@@ -122,6 +129,12 @@ export async function trackVisit(slug: string): Promise<string | null> {
   ).lean<Pick<LeanLink, "originalUrl">>();
 
   return link?.originalUrl ?? null;
+}
+
+export async function deleteLinkBySlug(slug: string): Promise<boolean> {
+  await connectToDatabase();
+  const { deletedCount } = await Link.deleteOne({ shortUrl: toPath(slug) });
+  return deletedCount === 1;
 }
 
 export async function deleteLink(id: string): Promise<boolean> {

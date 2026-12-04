@@ -6,7 +6,7 @@ const fail = (error: string): Parsed<never> => ({ ok: false, error });
 export const SLUG_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Paths the app itself uses: a short link must not hide them. */
-const RESERVED_SLUGS = new Set(["api", "auth", "_next"]);
+const RESERVED_SLUGS = new Set(["api", "auth", "cli", "_next"]);
 
 /**
  * Turns user input into an absolute http(s) URL.

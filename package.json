@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest",
-    "check": "npm run lint && npm run typecheck && vitest run"
+    "check": "npm run lint && npm run typecheck && vitest run",
+    "surl": "node cli/src/surl.ts"
   },
   "dependencies": {
     "@auth0/nextjs-auth0": "^4.33.0",
@@ -43,5 +44,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "cli"
+  ]
 }

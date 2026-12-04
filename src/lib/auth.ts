@@ -7,12 +7,14 @@ export type Viewer =
   | { status: "forbidden"; email: string | null }
   | { status: "owner"; email: string; picture: string | null };
 
+export function isAllowedEmail(email: string | null | undefined): boolean {
+  const allowed = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
+  return Boolean(allowed && email?.trim().toLowerCase() === allowed);
+}
+
 /** Only one verified address may manage links. */
 export function isOwner(user: Claims): user is { email: string; email_verified: true } {
-  const allowed = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
-  return Boolean(
-    allowed && user?.email_verified === true && user.email?.trim().toLowerCase() === allowed,
-  );
+  return user?.email_verified === true && isAllowedEmail(user.email);
 }
 
 export async function getViewer(): Promise<Viewer> {

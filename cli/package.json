@@ -1,0 +1,31 @@
+{
+  "name": "surl",
+  "version": "1.0.0",
+  "description": "Command line for Short URL: create, list and delete short links",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "surl": "dist/surl.mjs"
+  },
+  "files": [
+    "dist",
+    "SKILL.md"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "node src/surl.ts",
+    "prepack": "tsdown"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "commander": "^15.1.0",
+    "open": "^11.0.4",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.8"
+  }
+}

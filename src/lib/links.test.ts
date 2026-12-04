@@ -1,28 +1,10 @@
 // @vitest-environment node
-import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { connectToDatabase } from "./db";
+import { describe, expect, it } from "vitest";
+import { setupMemoryDatabase } from "@/test/memory-db";
 import { Link } from "./link-model";
-import { createLink, deleteLink, listLinks, trackVisit } from "./links";
+import { createLink, deleteLink, deleteLinkBySlug, getLink, listLinks, trackVisit } from "./links";
 
-let server: MongoMemoryServer;
-
-beforeAll(async () => {
-  server = await MongoMemoryServer.create();
-  process.env.MONGODB_URI = server.getUri();
-  await connectToDatabase();
-}, 120_000);
-
-afterAll(async () => {
-  await mongoose.disconnect();
-  await server?.stop();
-});
-
-beforeEach(async () => {
-  await Link.init(); // Builds the unique indexes before the first insert.
-  await Link.deleteMany({});
-});
+setupMemoryDatabase();
 
 describe("createLink", () => {
   it("saves a link with a custom slug", async () => {
@@ -95,6 +77,25 @@ describe("trackVisit", () => {
   it("still opens older slugs with characters the form no longer accepts", async () => {
     await Link.create({ originalUrl: "https://example.com/cv.pdf", shortUrl: "/cv.pdf" });
     await expect(trackVisit("cv.pdf")).resolves.toBe("https://example.com/cv.pdf");
+  });
+});
+
+describe("getLink and deleteLinkBySlug", () => {
+  it("finds and deletes by slug", async () => {
+    await createLink("https://example.com/", "talk");
+
+    await expect(getLink("talk")).resolves.toMatchObject({ slug: "talk", originalUrl: "https://example.com/" });
+    await expect(deleteLinkBySlug("talk")).resolves.toBe(true);
+    await expect(getLink("talk")).resolves.toBeNull();
+    await expect(deleteLinkBySlug("talk")).resolves.toBe(false);
+  });
+});
+
+describe("listLinks limit", () => {
+  it("returns at most the limit", async () => {
+    await createLink("https://a.dev/", "a");
+    await createLink("https://b.dev/", "b");
+    await expect(listLinks({ limit: 1 })).resolves.toHaveLength(1);
   });
 });
 
