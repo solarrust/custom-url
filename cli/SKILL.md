@@ -7,6 +7,8 @@ description: Create, list, find and delete short links on the owner's link short
 
 `surl` manages short links like `https://s.alena.rocks/talk`. Only the site owner can use it.
 
+`https://s.alena.rocks` is the author’s site and the default. For another deployment, set `SURL_API_URL` or log in with `surl login --api <url>`, and read that address in the examples below.
+
 ## Rules
 
 - Add `--json` to every command. JSON goes to stdout, messages for people go to stderr.
@@ -22,6 +24,8 @@ Run `surl whoami --json` first. Exit code 3 means you need to log in:
 2. Read the line on stderr: `Open <url> and confirm the code <code>. The code works for 10 minutes.`
 3. Show the URL and the code to the user. Ask them to open the page and press «Allow access».
 4. Wait for the command to finish. It prints `{"email": …, "apiUrl": …}`.
+
+If the login fails, don’t start another one without asking the user: exit code 1 with `access_denied` means they pressed Deny.
 
 The token is saved in `~/.config/surl/config.json`. A new login revokes the old token.
 
@@ -51,7 +55,7 @@ A `link` looks like this:
 
 `add` returns `created: false` when the URL already has a short link and you passed no slug or the same slug. It is not an error.
 
-`show` and `rm` take a slug in any form: `talk`, `/talk` or `https://s.alena.rocks/talk`.
+`show` and `rm` take a slug in any form: `talk`, `/talk` or `https://s.alena.rocks/talk`. A URL on another site is not a slug: the command exits with code 2.
 
 ## Errors
 
@@ -59,13 +63,14 @@ On failure, stdout has `{"error": {"code": …, "message": …}}`.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
-| 1 | Network or server error | Tell the user the message |
+| 1 | Network or server error, or the user denied the login (`access_denied`) | Tell the user the message |
 | 2 | Wrong arguments | Fix the command |
-| 3 | Not logged in or token revoked | Log in, see above |
+| 3 | Not logged in, token revoked, or the login code expired | Log in, see above |
 | 4 | No such link | Check the slug with `surl ls <query>` |
 | 5 | `slug_taken`: the slug belongs to another URL. `url_exists`: the URL already has another slug | Ask the user for another slug, or use the existing link from the message |
 
 ## Settings
 
-- `SURL_TOKEN`: a token to use instead of the saved one.
+- `SURL_TOKEN`: a token to use instead of the saved one. `surl logout` doesn’t touch it: unset it yourself.
 - `SURL_API_URL`: the site address. The default is `https://s.alena.rocks`.
+- `SURL_CONFIG`: the path of the config file. Without it, the file is `$XDG_CONFIG_HOME/surl/config.json` or `~/.config/surl/config.json`.
