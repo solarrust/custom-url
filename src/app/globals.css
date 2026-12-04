@@ -1,47 +1,55 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-.sr-only {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip: rect(0 0 0 0);
-	clip-path: inset(50%);
-	white-space: nowrap;
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
 }
 
-.input input {
-  border-width: 0;
+/* Fox orange as the accent colour, tuned for contrast in both themes. */
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-base-100: oklch(100% 0 0);
+  --color-base-200: oklch(97.5% 0.006 60);
+  --color-base-300: oklch(92% 0.012 60);
+  --color-base-content: oklch(24% 0.02 50);
+  --color-primary: oklch(55% 0.17 48);
+  --color-primary-content: oklch(99% 0.01 60);
+  --color-error: oklch(55% 0.2 28);
+  --color-error-content: oklch(99% 0.01 28);
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+}
 
-  &:focus,
-  &:focus-visible {
-    box-shadow: none;
-    outline: none;
-  }
+@plugin "daisyui/theme" {
+  name: "dark";
+  prefersdark: true;
+  --color-base-100: oklch(23% 0.012 50);
+  --color-base-200: oklch(19% 0.01 50);
+  --color-base-300: oklch(30% 0.014 50);
+  --color-base-content: oklch(93% 0.01 60);
+  --color-primary: oklch(74% 0.15 50);
+  --color-primary-content: oklch(22% 0.03 45);
+  --color-error: oklch(70% 0.18 28);
+  --color-error-content: oklch(20% 0.04 28);
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+}
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Focus ring in the accent colour, flush with the field border. */
+.input:focus,
+.input:focus-within {
+  outline-offset: 0;
+}
+
+.input:not(.input-error):focus-within {
+  --input-color: var(--color-primary);
 }
 
 ::selection {
-  @apply bg-primary/50 text-white;
-}
-
-.body {
-  grid-template-rows: 1fr auto;
-}
-
-.custom-tooltip {
-  @apply break-words;
-}
-
-.btn-icon:focus-visible {
-  @apply outline-current outline-offset-2 outline rounded-sm leading-none;
-}
-
-.link {
-  @apply underline-offset-4;
-}
-
-.link:focus-visible {
-  @apply outline-current outline-offset-4 outline rounded-sm;
+  background: color-mix(in oklch, var(--color-primary) 30%, transparent);
 }
